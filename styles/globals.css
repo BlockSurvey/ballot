@@ -776,6 +776,7 @@ div {
 /* === Unified nav control system: one height, radius, border for every item === */
 .block_heights_section,
 .nav_actions .action_secondary_btn,
+.nav_actions .nav_connect_btn,
 .user-dropdown .dropdown-toggle {
     height: 38px;
     border-radius: var(--radius-md);
@@ -830,6 +831,20 @@ div {
     font-size: 14px;
     font-weight: 500;
     column-gap: 6px;
+}
+
+/* Connect wallet (signed-out, public poll pages) — same control height.
+   Stays visible on mobile: it is the only way in for a disconnected voter. */
+.nav_actions .nav_connect_btn {
+    padding: 0 16px !important;
+    font-size: 14px !important;
+    font-weight: 500;
+    column-gap: 6px;
+    white-space: nowrap;
+}
+
+.nav_actions .nav_connect_btn svg {
+    flex: 0 0 auto;
 }
 
 .nav_actions .action_secondary_btn svg {

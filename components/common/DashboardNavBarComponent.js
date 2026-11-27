@@ -14,6 +14,11 @@ export function DashboardNavBarComponent({ isPollPage = false }) {
     // Variables
     const [displayUsername, setDisplayUsername] = useState();
     const [isUserSignedIn, setIsUserSignedIn] = useState(false);
+    // The session lives in localStorage, so the server render can't know it.
+    // Until the client has checked, render NEITHER the user menu nor the
+    // "Connect wallet" CTA — otherwise signed-in users see the CTA flash.
+    const [sessionChecked, setSessionChecked] = useState(false);
+    const [isConnecting, setIsConnecting] = useState(false);
     const [stacksHeight, setStacksHeight] = useState(null);
     const [bitcoinHeight, setBitcoinHeight] = useState(null);
 
@@ -48,7 +53,21 @@ export function DashboardNavBarComponent({ isPollPage = false }) {
             setIsUserSignedIn(true)
             try { setStxAddress(getMyStxAddress()); } catch (e) { /* not available */ }
         }
+        setSessionChecked(true);
     }, []);
+
+    // Connect from the nav and come straight back to the page the user is on.
+    // On success authenticate() reloads the page; on dismiss/failure it
+    // resolves, so re-enable the button (errors surface via AuthErrorNotice).
+    const connectWallet = async () => {
+        if (isConnecting) return;
+        setIsConnecting(true);
+        try {
+            await authenticate(window?.location?.href);
+        } finally {
+            setIsConnecting(false);
+        }
+    };
 
     const truncateAddress = (addr) => (addr ? `${addr.slice(0, 5)}…${addr.slice(-4)}` : "");
 
@@ -262,21 +281,24 @@ export function DashboardNavBarComponent({ isPollPage = false }) {
                         </div>
                     ) : (
                         <div className="nav_actions">
-                            {/* <Button
-                                variant="dark"
-                                onClick={() => authenticate(window?.location?.href)}
-                                style={{
-                                    padding: '8px 24px',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    borderRadius: '8px',
-                                    border: 'none',
-                                    background: '#000',
-                                    color: '#fff'
-                                }}
-                            >
-                                Sign up
-                            </Button> */}
+                            {/* Public poll pages: a disconnected visitor must always
+                                have a visible way back in. Other pages have their own
+                                sign-in entry points, so the CTA stays poll-only. */}
+                            {isPollPage && sessionChecked && (
+                                <Button
+                                    className="action_primary_btn nav_connect_btn"
+                                    onClick={connectWallet}
+                                    disabled={isConnecting}
+                                    aria-busy={isConnecting}
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                        <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5V7h.5A1.5 1.5 0 0 1 18 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A2.5 2.5 0 0 1 3 13.5v-7z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                                        <path d="M3 6.5A1.5 1.5 0 0 0 4.5 8H16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                                        <circle cx="14" cy="11.75" r="1" fill="currentColor" />
+                                    </svg>
+                                    {isConnecting ? "Connecting…" : "Connect wallet"}
+                                </Button>
+                            )}
                         </div>
                     )}
                 </div>
